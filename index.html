@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام سندات عمر اليحيي الذكي - النسخة الذكية ✨</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js" type="module"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js" type="module"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js" type="module"></script>
+
+    <style id="main-styles">
+        :root {
+            --gold-primary: #b8860b; 
+            --gold-light: #daa520;
+            --main-text: #3d2b00;
+        }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f3f4f6;
+            color: var(--main-text);
+            margin: 0;
+            padding: 0;
+        }
+        
+        .a4-page {
+            width: 210mm;
+            height: 297mm;
+            background: white;
+            margin: 20px auto;
+            padding: 0;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .voucher-container {
+            font-family: 'Amiri', serif;
+            width: 100%;
+            height: 120mm;
+            background: white;
+            padding: 8mm 15mm;
+            position: relative;
+            box-sizing: border-box;
+            border-bottom: 1px dashed #eee;
+        }
+
+        .empty-space {
+            width: 100%;
+            flex-grow: 1;
+            background: white;
+        }
+
+        .header-space {
+            height: 20mm; 
+        }
+        
+        .voucher-title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--gold-primary);
+            text-align: center;
+            border-bottom: 3px double var(--gold-primary);
+            display: inline-block;
+            padding: 0 30px 2px;
+            margin-bottom: 15px;
+        }
+        .field-label {
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: var(--gold-primary);
+            white-space: nowrap;
+        }
+        .field-value {
+            border-bottom: 1px solid var(--gold-light);
+            flex-grow: 1;
+            padding: 0 10px;
+            font-size: 1.15rem;
+            color: #000;
+            min-height: 28px;
+            line-height: 28px;
+        }
+        .amount-box {
+            border: 2px solid var(--gold-primary);
+            padding: 4px 15px;
+            font-weight: bold;
+            font-size: 1.3rem;
+            background: #fffcf0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--gold-primary);
+        }
+        .info-item {
+            display: flex; gap: 5px; margin-bottom: 3px; font-size: 1rem;
+        }
+        .info-label { font-weight: bold; color: var(--gold-primary); }
+        .info-value { border-bottom: 1px solid #ddd; min-width: 85px; text-align: center; }
+
+        .payment-method-box {
+            border: 1px solid var(--gold-light);
+            padding: 2px 8px;
+            border-radius: 4px;
+            display: inline-flex;
+            gap: 12px;
+            font-size: 1rem;
+        }
+        .method-item { display: flex; align-items: center; gap: 4px; }
+        .check-box {
+            width: 12px; height: 12px; border: 1px solid var(--gold-primary);
+            display: inline-block; position: relative;
+        }
+        .check-box.checked::after {
+            content: "✓"; position: absolute; top: -7px; right: -1px;
+            color: var(--gold-primary); font-weight: bold; font-size: 14px;
+        }
+
+        .ai-button {
+            background: linear-gradient(135deg, #059669, #3b82f6);
+            color: white;
+            transition: all 0.3s;
+        }
+        
+        @media print {
+            @page { 
+                size: A4 portrait; 
+                margin: 0; 
+            }
+            html, body {
+                height: 297mm;
+                width: 210mm;
+                background: white !important;
+                margin: 0;
+                padding: 0;
+            }
+            .no-print { display: none !important; }
+            .a4-page { 
+                margin: 0 !important; 
+                box-shadow: none !important; 
+                width: 210mm !important; 
+                height: 297mm !important; 
+                display: block !important;
+            }
+            .voucher-container { 
+                border-bottom: none !important; 
+                height: 120mm !important; 
+                page-break-after: avoid;
+            }
+            .empty-space {
+                display: block !important;
+                height: 177mm !important;
+            }
+        }
+
+        #archivePanel { max-height: 450px; overflow-y: auto; }
+        .archive-item:hover { border-color: var(--gold-light); }
+        
+        .modal {
+            display: none; position: fixed; z-index: 1000; left: 0; top: 0;
+            width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: white; margin: 10% auto; padding: 20px;
+            border-radius: 10px; width: 80%; max-width: 600px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-6 no-print mb-8">
+        <div class="lg:col-span-3 bg-white p-6 rounded-xl shadow-lg border-t-4 border-emerald-600">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                    <span id="formTitle">إدارة السندات الذكية</span> ✨
+                </h2>
+                <div class="flex gap-2">
+                    <button id="btnVoiceAudit" class="text-xs bg-gray-100 hover:bg-gray-200 p-2 rounded flex items-center gap-1">🔊 معاينة صوتية</button>
+                    <span class="text-xs font-normal text-gray-500 py-2" id="authStatus">جاري الاتصال...</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="p-4 bg-emerald-50 rounded-lg border border-emerald-100">
+                    <label class="block text-sm font-bold text-emerald-800 mb-2">✨ معالجة النص/الصور:</label>
+                    <div class="flex gap-2">
+                        <textarea id="aiInput" placeholder="اكتب التفاصيل أو ارفع صورة فاتورة..." class="w-full p-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-emerald-500" rows="1"></textarea>
+                        <input type="file" id="imageInput" accept="image/*" class="hidden">
+                        <button onclick="document.getElementById('imageInput').click()" class="bg-white border border-emerald-200 p-2 rounded hover:bg-emerald-100">🖼️</button>
+                        <button id="btnAiFill" class="ai-button px-4 rounded-md font-bold text-sm min-w-[80px]">تلقائي ✨</button>
+                    </div>
+                </div>
+                <div class="p-4 bg-blue-50 rounded-lg border border-blue-100 flex flex-col justify-center">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-bold text-blue-800">تحليلات Gemini ✨</span>
+                        <button id="btnFinancialReport" class="text-xs bg-blue-600 text-white px-3 py-1 rounded-full">تقرير مالي</button>
+                    </div>
+                    <p class="text-xs text-blue-600">تحليل ذكي للتدفقات المالية في الأرشيف.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <input type="hidden" id="currentDocId" value="">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">نوع السند</label>
+                    <select id="voucherType" class="w-full p-2 border rounded-md outline-none focus:border-emerald-500">
+                        <option value="receipt">سند قبض</option>
+                        <option value="payment">سند صرف</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">طريقة الدفع</label>
+                    <select id="vMethod" class="w-full p-2 border rounded-md outline-none focus:border-emerald-500">
+                        <option value="cash">نقداً (كاش)</option>
+                        <option value="check">شيك</option>
+                        <option value="transfer">تحويل بنكي</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">رقم السند</label>
+                    <input type="text" id="vNo" value="001" class="w-full p-2 border rounded-md focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">التاريخ</label>
+                    <input type="date" id="vDate" class="w-full p-2 border rounded-md focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">المبلغ</label>
+                    <input type="number" id="vAmount" placeholder="0.00" class="w-full p-2 border rounded-md focus:border-emerald-500">
+                </div>
+                <div class="flex items-end">
+                    <button id="btnTextify" class="ai-button w-full py-2 rounded font-bold text-sm opacity-50 cursor-not-allowed" disabled>تفقيد تلقائي نشط ✨</button>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-sm font-semibold mb-1">الاسم</label>
+                    <input type="text" id="vName" placeholder="اسم العميل..." class="w-full p-2 border rounded-md focus:border-emerald-500">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-sm font-semibold mb-1">البيان (مقابل)</label>
+                    <input type="text" id="vNote" placeholder="تفاصيل العملية..." class="w-full p-2 border rounded-md focus:border-emerald-500">
+                </div>
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-2 justify-between items-center">
+                <div class="flex gap-2">
+                    <button id="btnSave" class="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-2 rounded-lg font-bold shadow-md transition">💾 حفظ</button>
+                    <button id="btnPrint" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2 rounded-lg font-bold shadow-md transition">🖨️ طباعة السند</button>
+                </div>
+                <button id="btnNew" class="text-gray-500 hover:text-emerald-600 px-3 py-2 rounded text-sm transition">➕ تصفير الخانات</button>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-blue-600 flex flex-col no-print">
+            <h2 class="text-xl font-bold mb-4 text-gray-800 border-b pb-2">الأرشيف 📂</h2>
+            <div id="archivePanel" class="flex-grow space-y-2">
+                <p class="text-center text-gray-400 py-10 text-sm">جاري التحميل...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="fullPage" class="a4-page">
+        <div class="voucher-container" id="printableVoucher">
+            <div class="header-space"></div>
+            <div class="flex justify-between items-start mb-6">
+                <div class="w-1/3">
+                    <div class="amount-box">
+                        <span>المبلغ:</span>
+                        <span id="displayAmountNum">0.00</span>
+                        <span class="text-xs">SR</span>
+                    </div>
+                </div>
+                <div class="w-1/3 text-center">
+                    <h1 id="badgeType" class="voucher-title">سند قبض</h1>
+                </div>
+                <div class="w-1/3 flex flex-col items-end">
+                    <div class="info-item"><span class="info-label">رقم السند:</span> <span id="displayNo" class="info-value">---</span></div>
+                    <div class="info-item"><span class="info-label">التاريخ هـ:</span> <span id="displayHijri" class="info-value">--/--/----</span></div>
+                    <div class="info-item"><span class="info-label">التاريخ مـ:</span> <span id="displayDate" class="info-value">----/--/--</span></div>
+                </div>
+            </div>
+
+            <div class="space-y-6 mt-4">
+                <div class="flex items-center gap-4">
+                    <span id="labelFromTo" class="field-label">استلمنا من السيد/ة:</span>
+                    <span id="displayName" class="field-value"></span>
+                </div>
+                
+                <div class="flex items-center gap-6">
+                    <div class="flex items-center gap-4 flex-grow">
+                        <span class="field-label">مبلغ وقدره:</span>
+                        <span id="displayAmountText" class="field-value"></span>
+                    </div>
+                    <div class="payment-method-box">
+                        <div class="method-item"><span id="checkCash" class="check-box"></span><span class="font-bold text-xs">نقداً</span></div>
+                        <div class="method-item"><span id="checkCheck" class="check-box"></span><span class="font-bold text-xs">شيك</span></div>
+                        <div class="method-item"><span id="checkTransfer" class="check-box"></span><span class="font-bold text-xs">تحويل</span></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <span class="field-label">وذلك مقابل:</span>
+                    <span id="displayNote" class="field-value"></span>
+                </div>
+            </div>
+
+            <div class="flex justify-between mt-10 px-12">
+                <div class="text-center w-40">
+                    <p class="font-bold mb-1 text-sm text-emerald-700">توقيع المستلم</p>
+                    <p class="text-black font-bold text-md mb-2">عمر اليحيي</p>
+                    <div class="border-t border-dotted border-gray-400"></div>
+                </div>
+                <div class="text-center w-40">
+                    <p class="font-bold mb-8 text-sm text-emerald-700">الختم الرسمي</p>
+                    <div class="border-t border-dotted border-gray-400"></div>
+                </div>
+            </div>
+        </div>
+        <div class="empty-space"></div>
+    </div>
+
+    <div id="reportModal" class="modal no-print">
+        <div class="modal-content">
+            <div class="flex justify-between items-center border-b pb-2 mb-4">
+                <h3 class="font-bold text-lg">التقرير المالي الذكي ✨</h3>
+                <button onclick="document.getElementById('reportModal').style.display='none'" class="text-gray-500">✕</button>
+            </div>
+            <div id="reportContent" class="text-sm leading-relaxed whitespace-pre-wrap text-gray-700">جاري التحليل...</div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Configuration - استبدلها ببياناتك الحقيقية
+        const firebaseConfig = { apiKey: "YOUR_API_KEY", authDomain: "YOUR_PROJECT.firebaseapp.com", projectId: "YOUR_PROJECT", storageBucket: "YOUR_PROJECT.appspot.com", messagingSenderId: "ID", appId: "ID" };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = 'voucher-app-v2';
+        const apiKey = "YOUR_GEMINI_API_KEY"; 
+
+        let currentUser = null;
+        let allVouchers = [];
+
+        async function initAuth() {
+            try { await signInAnonymously(auth); } catch(e) { console.error("Auth Error", e); }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+                document.getElementById('authStatus').innerText = "متصل ✅";
+                loadVouchers();
+            }
+        });
+
+        function loadVouchers() {
+            if (!currentUser) return;
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'vouchers'), (snapshot) => {
+                allVouchers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderArchive(allVouchers);
+            }, (err) => console.error(err));
+        }
+
+        async function callGemini(prompt, system, isJson = false) {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: system }] }
+            };
+            if (isJson) payload.generationConfig = { responseMimeType: "application/json" };
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            return data.candidates[0].content.parts[0].text;
+        }
+
+        const els = {
+            vType: document.getElementById('voucherType'),
+            vMethod: document.getElementById('vMethod'),
+            vNo: document.getElementById('vNo'),
+            vDate: document.getElementById('vDate'),
+            vAmount: document.getElementById('vAmount'),
+            vName: document.getElementById('vName'),
+            vNote: document.getElementById('vNote'),
+            currentDocId: document.getElementById('currentDocId')
+        };
+        els.vDate.valueAsDate = new Date();
+
+        // دالة التفقيد التلقائي (تمت إضافتها هنا)
+        let typingTimer;
+        const doneTypingInterval = 800; // الانتظار لـ 0.8 ثانية بعد التوقف عن الكتابة
+
+        async function autoTextify() {
+            const val = els.vAmount.value;
+            if(!val || val <= 0) {
+                document.getElementById('displayAmountText').innerText = "";
+                return;
+            }
+            
+            document.getElementById('displayAmountText').innerText = "جاري التفقيد... ✨";
+            
+            try {
+                const res = await callGemini(`حول المبلغ ${val} لنص تفقيد محاسبي سعودي بالريال وهللاته إن وجدت`, "أنت محرر تفقيد محاسبي. اكتب النص فقط.");
+                document.getElementById('displayAmountText').innerText = res.trim();
+            } catch(e) {
+                document.getElementById('displayAmountText').innerText = val + " ريال سعودي لا غير.";
+            }
+        }
+
+        function updateDisplay() {
+            document.getElementById('displayNo').innerText = els.vNo.value || '---';
+            document.getElementById('displayDate').innerText = els.vDate.value;
+            document.getElementById('displayName').innerText = els.vName.value;
+            document.getElementById('displayAmountNum').innerText = parseFloat(els.vAmount.value || 0).toLocaleString(undefined, {minimumFractionDigits:2});
+            document.getElementById('displayNote').innerText = els.vNote.value;
+            document.getElementById('badgeType').innerText = els.vType.value === 'receipt' ? 'سند قبض' : 'سند صرف';
+            document.getElementById('labelFromTo').innerText = els.vType.value === 'receipt' ? 'استلمنا من السيد/ة:' : 'يصرف للسيد/ة:';
+            
+            ['checkCash', 'checkCheck', 'checkTransfer'].forEach(id => document.getElementById(id).classList.remove('checked'));
+            const map = { cash: 'checkCash', check: 'checkCheck', transfer: 'checkTransfer' };
+            if (map[els.vMethod.value]) document.getElementById(map[els.vMethod.value]).classList.add('checked');
+
+            const date = new Date(els.vDate.value);
+            try { document.getElementById('displayHijri').innerText = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {day:'numeric',month:'long',year:'numeric'}).format(date); } catch(e) {}
+            
+            // تشغيل مؤقت التفقيد التلقائي عند تغيير المبلغ
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(autoTextify, doneTypingInterval);
+        }
+
+        document.getElementById('btnAiFill').onclick = async () => {
+            const text = document.getElementById('aiInput').value;
+            if (!text) return;
+            const btn = document.getElementById('btnAiFill');
+            btn.innerText = "...";
+            try {
+                const system = "Extract voucher data as JSON: {type:'receipt'|'payment', method:'cash'|'check'|'transfer', name:string, amount:number, note:string}. Use Arabic for strings.";
+                const res = await callGemini(text, system, true);
+                const data = JSON.parse(res);
+                if(data.type) els.vType.value = data.type;
+                if(data.method) els.vMethod.value = data.method;
+                if(data.name) els.vName.value = data.name;
+                if(data.amount) els.vAmount.value = data.amount;
+                if(data.note) els.vNote.value = data.note;
+                updateDisplay();
+            } catch(e) {} finally { btn.innerText = "تلقائي ✨"; }
+        };
+
+        document.getElementById('btnSave').onclick = async () => {
+            if(!els.vName.value || !els.vAmount.value) return alert("اكمل البيانات");
+            const data = {
+                type: els.vType.value, method: els.vMethod.value, no: els.vNo.value,
+                date: els.vDate.value, amount: els.vAmount.value, name: els.vName.value,
+                note: els.vNote.value, updatedAt: new Date().toISOString()
+            };
+            try {
+                if(els.currentDocId.value) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'vouchers', els.currentDocId.value), data);
+                else await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'vouchers'), { ...data, createdAt: new Date().toISOString() });
+                alert("تم الحفظ ✅");
+            } catch(e) { alert("خطأ في الحفظ."); }
+        };
+
+        function renderArchive(data) {
+            const panel = document.getElementById('archivePanel');
+            panel.innerHTML = data.map(v => `
+                <div class="p-3 border rounded-lg hover:bg-emerald-50 cursor-pointer bg-white mb-2 flex justify-between items-center" onclick="window.fillFromArchive('${v.id}')">
+                    <div class="truncate"><div class="font-bold text-xs">${v.name}</div><div class="text-[10px] text-gray-400">${v.date}</div></div>
+                    <div class="text-emerald-700 font-bold text-xs">${v.amount} SR</div>
+                </div>
+            `).join('');
+        }
+
+        window.fillFromArchive = (id) => {
+            const v = allVouchers.find(i => i.id === id);
+            els.currentDocId.value = v.id;
+            els.vType.value = v.type;
+            els.vMethod.value = v.method;
+            els.vNo.value = v.no;
+            els.vDate.value = v.date;
+            els.vAmount.value = v.amount;
+            els.vName.value = v.name;
+            els.vNote.value = v.note;
+            updateDisplay();
+        };
+
+        document.getElementById('btnPrint').onclick = () => window.print();
+        document.getElementById('btnNew').onclick = () => { els.currentDocId.value = ""; els.vName.value = ""; els.vAmount.value = ""; els.vNote.value = ""; updateDisplay(); };
+        
+        Object.values(els).forEach(el => el.oninput = updateDisplay);
+        initAuth();
+        updateDisplay();
+    </script>
+</body>
+</html>
